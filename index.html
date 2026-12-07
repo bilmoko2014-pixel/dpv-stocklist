@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d1a14" />
+  <title>DPV StockList</title>
+  <link rel="icon" type="image/png" href="image_JKSx-B.png" />
+  <link rel="apple-touch-icon" href="image_JKSx-B.png" />
+  <style>
+    :root {
+      --primary: #14452f;
+      --accent: #10b981;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 130px; }
+
+    #dpv-splash {
+      position: fixed; inset: 0; background: #0d1a14;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 9999; transition: opacity 0.6s ease;
+    }
+    #dpv-splash img { width: 250px; max-width: 72%; object-fit: contain; }
+    #dpv-splash .splash-footer {
+      position: absolute; bottom: 28px; color: #9ca3af; font-size: 12px; letter-spacing: 0.4px;
+    }
+
+    .header {
+      background: var(--primary); color: #fff; padding: 12px 14px;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; }
+    .brand img { width: 28px; height: 28px; border-radius: 6px; }
+    .header-actions { display: flex; gap: 6px; }
+    .btn-sm {
+      background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25);
+      padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    .search-box {
+      width: 100%; padding: 8px 12px; border-radius: 8px; border: none;
+      font-size: 14px; background: #fff; color: var(--text);
+    }
+    .categories {
+      display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px;
+      background: #fff; border-bottom: 1px solid var(--border); scrollbar-width: none;
+    }
+    .categories::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; white-space: nowrap; cursor: pointer;
+    }
+    .cat-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .product-list { padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+    .product-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .product-card.selected { border-color: var(--accent); background: #f0fdf4; }
+    .product-name {
+      font-size: 14px; font-weight: 600; color: #1f2937;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+    }
+
+    .qty-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .qty-btn {
+      width: 32px; height: 32px; border: 1px solid #d1d5db; background: #f9fafb;
+      border-radius: 6px; font-size: 18px; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none;
+    }
+    .qty-input {
+      width: 48px; height: 32px; text-align: center; border: 1px solid #d1d5db;
+      border-radius: 6px; font-size: 14px; font-weight: 700; background: #fff;
+    }
+
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid var(--border); padding: 10px 12px 8px;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06); z-index: 90;
+    }
+    .action-row { display: flex; gap: 8px; margin-bottom: 6px; }
+    .btn-action {
+      flex: 1; padding: 11px; border: none; border-radius: 8px; font-size: 13px;
+      font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-email { background: var(--primary); color: #fff; }
+    .btn-copy { background: #e5e7eb; color: #111827; }
+    .btn-clear { background: #fee2e2; color: #991b1b; flex: 0 0 auto; padding: 11px 12px; }
+    .footer-brand { text-align: center; font-size: 11px; color: var(--muted); }
+
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      align-items: center; justify-content: center; z-index: 200; padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: #fff; width: 100%; max-width: 380px; border-radius: 12px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-box h3 { font-size: 16px; color: var(--primary); }
+    .modal-box input {
+      width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;
+    }
+    .modal-btns { display: flex; gap: 8px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <div id="dpv-splash">
+    <img src="image_976Ewd.png" alt="DPV Digital Solutions" />
+    <div class="splash-footer">Powered by DPV Digital Solutions • © 2026</div>
+  </div>
+
+  <div class="header">
+    <div class="header-top">
+      <div class="brand">
+        <img src="image_JKSx-B.png" alt="Icon" />
+        <span>DPV StockList</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-sm" onclick="openModal()">+ Item</button>
+        <button class="btn-sm" onclick="document.getElementById('csvInput').click()">Upload CSV</button>
+        <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="handleCSV(event)" />
+      </div>
+    </div>
+    <input type="text" id="searchInput" class="search-box" placeholder="Hanapin ang paninda..." oninput="renderList()" />
+  </div>
+
+  <div class="categories" id="categoryBar"></div>
+  <div class="product-list" id="productList"></div>
+
+  <div class="bottom-bar">
+    <div class="action-row">
+      <button class="btn-action btn-clear" onclick="resetQuantities()">Reset</button>
+      <button class="btn-action btn-copy" onclick="copyOrder()">Copy (<span id="countCopy">0</span>)</button>
+      <button class="btn-action btn-email" onclick="sendEmail()">Send Email (<span id="countEmail">0</span>)</button>
+    </div>
+    <div class="footer-brand">Powered by DPV Digital Solutions • © 2026</div>
+  </div>
+
+  <div class="modal" id="addModal">
+    <div class="modal-box">
+      <h3>Magdagdag ng Paninda</h3>
+      <input type="text" id="newItemName" placeholder="Pangalan (hal. Clear 2in1 10ml)" />
+      <input type="text" id="newItemCat" placeholder="Category (hal. Shampoo)" />
+      <div class="modal-btns">
+        <button class="btn-action btn-copy" onclick="closeModal()">Cancel</button>
+        <button class="btn-action btn-email" onclick="saveNewItem()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', function() {
+      setTimeout(function() {
+        var splash = document.getElementById('dpv-splash');
+        if (splash) {
+          splash.style.opacity = '0';
+          setTimeout(function() { splash.remove(); }, 600);
+        }
+      }, 7000);
+    });
+
+    var defaultItems = [
+      { id: 1, name: "Clear 2in1 10ml", category: "Shampoo", qty: 0 },
+      { id: 2, name: "Safeguard 135g", category: "Bathsoap", qty: 0 },
+      { id: 3, name: "Palmolive Naturals 15ml", category: "Shampoo", qty: 0 },
+      { id: 4, name: "Dove White Bar 100g", category: "Bathsoap", qty: 0 }
+    ];
+
+    var items = JSON.parse(localStorage.getItem('dpv_stocklist_items')) || defaultItems;
+    var activeCategory = "ALL";
+
+    function saveData() {
+      localStorage.setItem('dpv_stocklist_items', JSON.stringify(items));
+    }
+
+    function renderCategories() {
+      var bar = document.getElementById('categoryBar');
+      var cats = ["ALL"];
+      items.forEach(function(i) {
+        if (i.category && cats.indexOf(i.category) === -1) cats.push(i.category);
+      });
+      bar.innerHTML = "";
+      cats.forEach(function(c) {
+        var chip = document.createElement('div');
+        chip.className = 'cat-chip' + (activeCategory === c ? ' active' : '');
+        chip.textContent = c;
+        chip.onclick = function() {
+          activeCategory = c;
+          renderCategories();
+          renderList();
+        };
+        bar.appendChild(chip);
+      });
+    }
+
+    function renderList() {
+      var list = document.getElementById('productList');
+      var query = document.getElementById('searchInput').value.toLowerCase().trim();
+      list.innerHTML = "";
+
+      var filtered = items.filter(function(item) {
+        var matchCat = activeCategory === "ALL" || item.category.toLowerCase() === activeCategory.toLowerCase();
+        var matchSearch = item.name.toLowerCase().indexOf(query) !== -1;
+        return matchCat && matchSearch;
+      });
+
+      filtered.forEach(function(item) {
+        var card = document.createElement('div');
+        card.className = 'product-card' + (item.qty > 0 ? ' selected' : '');
+
+        var title = document.createElement('div');
+        title.className = 'product-name';
+        title.textContent = item.name;
+
+        var controls = document.createElement('div');
+        controls.className = 'qty-controls';
+
+        var btnMinus = document.createElement('button');
+        btnMinus.type = 'button';
+        btnMinus.className = 'qty-btn';
+        btnMinus.textContent = '−';
+        btnMinus.onclick = function() { changeQty(item.id, -1); };
+
+        var input = document.createElement('input');
+        input.type = 'number';
+        input.inputMode = 'numeric';
+        input.min = '0';
+        input.className = 'qty-input';
+        input.value = item.qty;
+        input.onfocus = function() { this.select(); };
+        input.onchange = function() { typeQty(item.id, this.value); };
+
+        var btnPlus = document.createElement('button');
+        btnPlus.type = 'button';
+        btnPlus.className = 'qty-btn';
+        btnPlus.textContent = '+';
+        btnPlus.onclick = function() { changeQty(item.id, 1); };
+
+        controls.appendChild(btnMinus);
+        controls.appendChild(input);
+        controls.appendChild(btnPlus);
+
+        card.appendChild(title);
+        card.appendChild(controls);
+        list.appendChild(card);
+      });
+
+      updateCounters();
+    }
+
+    function changeQty(id, delta) {
+      var item = items.find(function(i) { return i.id === id; });
+      if (!item) return;
+      item.qty = Math.max(0, item.qty + delta);
+      saveData();
+      renderList();
+    }
+
+    function typeQty(id, val) {
+      var item = items.find(function(i) { return i.id === id; });
+      if (!item) return;
+      var num = parseInt(val, 10);
+      item.qty = isNaN(num) || num < 0 ? 0 : num;
+      saveData();
+      renderList();
+    }
+
+    function updateCounters() {
+      var selectedCount = items.filter(function(i) { return i.qty > 0; }).length;
+      document.getElementById('countCopy').textContent = selectedCount;
+      document.getElementById('countEmail').textContent = selectedCount;
+    }
+
+    function resetQuantities() {
+      if (!confirm("I-reset lahat ng quantity sa 0?")) return;
+      items.forEach(function(i) { i.qty = 0; });
+      saveData();
+      renderList();
+    }
+
+    function openModal() { document.getElementById('addModal').classList.add('open'); }
+    function closeModal() { document.getElementById('addModal').classList.remove('open'); }
+    function saveNewItem() {
+      var name = document.getElementById('newItemName').value.trim();
+      var cat = document.getElementById('newItemCat').value.trim() || "General";
+      if (!name) return alert("Ilagay ang pangalan ng paninda.");
+      items.unshift({ id: Date.now(), name: name, category: cat, qty: 0 });
+      saveData();
+      document.getElementById('newItemName').value = "";
+      document.getElementById('newItemCat').value = "";
+      closeModal();
+      renderCategories();
+      renderList();
+    }
+
+    function handleCSV(event) {
+      var file = event.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var lines = e.target.result.split(/\r?\n/).filter(function(l) { return l.trim(); });
+        var imported = [];
+        lines.forEach(function(line, idx) {
+          var cols = line.split(',').map(function(c) { return c.replace(/^"|"$/g, '').trim(); });
+          if (idx === 0 && cols[0].toLowerCase() === 'name') return;
+          if (cols[0]) {
+            imported.push({
+              id: Date.now() + idx,
+              name: cols[0],
+              category: cols[1] || "General",
+              qty: 0
+            });
+          }
+        });
+        if (imported.length > 0) {
+          items = imported;
+          saveData();
+          activeCategory = "ALL";
+          renderCategories();
+          renderList();
+          alert("Na-load ang " + imported.length + " items!");
+        } else {
+          alert("Walang valid items sa CSV. Format: Name,Category");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function getOrderText() {
+      var ordered = items.filter(function(i) { return i.qty > 0; });
+      if (ordered.length === 0) return null;
+      var dateStr = new Date().toLocaleDateString('en-PH');
+      var text = "GROCERY ORDER LIST (" + dateStr + ")\n";
+      text += "--------------------------------\n";
+      ordered.forEach(function(item, idx) {
+        text += (idx + 1) + ". " + item.name + " — " + item.qty + " pcs\n";
+      });
+      text += "--------------------------------\n";
+      text += "Total Items: " + ordered.length + "\n";
+      text += "Generated via DPV StockList";
+      return text;
+    }
+
+    function copyOrder() {
+      var text = getOrderText();
+      if (!text) return alert("Wala pang napiling item.");
+      navigator.clipboard.writeText(text).then(function() {
+        alert("Na-copy na ang order list! Pwede mo nang i-paste sa Messenger o Viber.");
+      });
+    }
+
+    function sendEmail() {
+      var text = getOrderText();
+      if (!text) return alert("Wala pang napiling item.");
+      var subject = encodeURIComponent("Grocery Order List - " + new Date().toLocaleDateString('en-PH'));
+      var body = encodeURIComponent(text);
+      window.location.href = "mailto:?subject=" + subject + "&body=" + body;
+    }
+
+    renderCategories();
+    renderList();
+  </script>
+</body>
+</html>
